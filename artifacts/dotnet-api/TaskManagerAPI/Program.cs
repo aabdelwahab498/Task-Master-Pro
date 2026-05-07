@@ -41,11 +41,48 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateIssuerSigningKey = true,
             ValidIssuer = jwtIssuer,
             ValidAudience = jwtAudience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret))
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret)),
+
+            // Zero tolerance on token expiry — access tokens expire exactly at ExpiresAt.
+            // The default 5-minute ClockSkew would let expired tokens in; this prevents that.
+            ClockSkew = TimeSpan.Zero,
+
+            // Ensure role claims are mapped from ClaimTypes.Role (not the short "role" key)
+            RoleClaimType = System.Security.Claims.ClaimTypes.Role,
+            NameClaimType = System.Security.Claims.ClaimTypes.Name
+        };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnChallenge = context =>
+            {
+                // Override the default 401 response to include a JSON body.
+                context.HandleResponse();
+                context.Response.StatusCode = 401;
+                context.Response.ContentType = "application/json";
+                return context.Response.WriteAsync("{\"message\":\"Authentication required. Provide a valid Bearer token.\"}");
+            },
+            OnForbidden = context =>
+            {
+                context.Response.StatusCode = 403;
+                context.Response.ContentType = "application/json";
+                return context.Response.WriteAsync("{\"message\":\"You do not have permission to access this resource.\"}");
+            }
         };
     });
 
-builder.Services.AddAuthorization();
+// ── Authorization policies ────────────────────────────────────────────────────
+builder.Services.AddAuthorizationBuilder()
+    // Default policy: any authenticated user
+    .SetDefaultPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build())
+    // Admin-only endpoints (Role claim must equal "Admin")
+    .AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"))
+    // Future-facing: require a specific claim (example pattern)
+    .AddPolicy("VerifiedUser", policy =>
+        policy.RequireAuthenticatedUser()
+              .RequireClaim(System.Security.Claims.ClaimTypes.Email));
 
 // ── Repositories ──────────────────────────────────────────────────────────────
 builder.Services.AddScoped<IUserRepository, UserRepository>();
@@ -81,15 +118,23 @@ builder.Services.AddSwaggerGen(c =>
         Version = "v1",
         Description = """
             A production-ready task management REST API built with ASP.NET Core 8, Entity Framework Core,
-            and PostgreSQL. Supports JWT authentication, nested subtasks, tagging, and threaded comments.
+            and PostgreSQL.
 
-            **Authentication**: Click "Authorize" and paste your JWT token (from `/api/auth/login` or
-            `/api/auth/register`) as `Bearer {token}`.
+            ## Authentication flow
+            1. `POST /api/auth/register` or `POST /api/auth/login` → receive `token` (15 min) + `refreshToken` (30 days).
+            2. Send `Authorization: Bearer {token}` on every protected request.
+            3. When the access token expires, call `POST /api/auth/refresh` with your `refreshToken`
+               to get a new token pair — **no re-login needed**.
+            4. Refresh tokens are **rotated** on every use. Always store the latest value returned.
+            5. Call `POST /api/auth/logout` (single device) or `POST /api/auth/logout-all` (all devices)
+               to revoke refresh tokens.
+
+            ## Authorization
+            Most endpoints require the `User` role (default). `AdminOnly` policy requires `Role = "Admin"`.
             """,
         Contact = new OpenApiContact { Name = "Task Manager" }
     });
 
-    // Bearer token auth scheme
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Description = "JWT Authorization header. Enter: **Bearer {token}**",
@@ -98,6 +143,7 @@ builder.Services.AddSwaggerGen(c =>
         Type = SecuritySchemeType.ApiKey,
         Scheme = "Bearer"
     });
+
     c.AddSecurityRequirement(new OpenApiSecurityRequirement
     {
         {
@@ -109,7 +155,6 @@ builder.Services.AddSwaggerGen(c =>
         }
     });
 
-    // Wire XML doc comments into Swagger UI
     var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
     var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
     if (File.Exists(xmlPath))

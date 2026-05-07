@@ -14,6 +14,7 @@ public class AppDbContext : DbContext
     public DbSet<Tag> Tags { get; set; }
     public DbSet<TaskTag> TaskTags { get; set; }
     public DbSet<TaskComment> TaskComments { get; set; }
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -24,6 +25,7 @@ public class AppDbContext : DbContext
         ConfigureTag(modelBuilder);
         ConfigureTaskTag(modelBuilder);
         ConfigureTaskComment(modelBuilder);
+        ConfigureRefreshToken(modelBuilder);
     }
 
     // ── AppUser ───────────────────────────────────────────────────────────────
@@ -47,6 +49,12 @@ public class AppDbContext : DbContext
             e.Property(u => u.CreatedAt)
                 .IsRequired()
                 .HasDefaultValueSql("now()");
+
+            // Role: "User" (default) | "Admin"
+            e.Property(u => u.Role)
+                .IsRequired()
+                .HasMaxLength(20)
+                .HasDefaultValue("User");
 
             // Unique index on Email — enforced at DB level
             e.HasIndex(u => u.Email)
@@ -240,6 +248,52 @@ public class AppDbContext : DbContext
             // Index for fetching all comments by a user
             e.HasIndex(c => c.AuthorId)
                 .HasDatabaseName("IX_TaskComments_AuthorId");
+        });
+    }
+
+    // ── RefreshToken ──────────────────────────────────────────────────────────
+    private static void ConfigureRefreshToken(ModelBuilder b)
+    {
+        b.Entity<RefreshToken>(e =>
+        {
+            e.HasKey(rt => rt.Id);
+
+            // Token is a URL-safe Base64 string (~88 chars from 64 random bytes)
+            e.Property(rt => rt.Token)
+                .IsRequired()
+                .HasMaxLength(256);
+
+            e.Property(rt => rt.CreatedAt)
+                .IsRequired()
+                .HasDefaultValueSql("now()");
+
+            e.Property(rt => rt.ExpiresAt)
+                .IsRequired();
+
+            e.Property(rt => rt.CreatedByIp)
+                .HasMaxLength(45);     // max IPv6 length
+
+            e.Property(rt => rt.RevokedByIp)
+                .HasMaxLength(45);
+
+            e.Property(rt => rt.ReplacedByToken)
+                .HasMaxLength(256);
+
+            // ── Relationship: RefreshToken → AppUser ──────────────────────────
+            // Cascade: all tokens are deleted when the user account is deleted.
+            e.HasOne(rt => rt.User)
+                .WithMany(u => u.RefreshTokens)
+                .HasForeignKey(rt => rt.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Unique index — token values must be globally unique
+            e.HasIndex(rt => rt.Token)
+                .IsUnique()
+                .HasDatabaseName("IX_RefreshTokens_Token");
+
+            // Fast lookup of all tokens for a user (used during logout-all)
+            e.HasIndex(rt => rt.UserId)
+                .HasDatabaseName("IX_RefreshTokens_UserId");
         });
     }
 }
