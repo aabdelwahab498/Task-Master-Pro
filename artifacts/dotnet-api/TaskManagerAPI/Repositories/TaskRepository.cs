@@ -13,7 +13,7 @@ public class TaskRepository : ITaskRepository
         _context = context;
     }
 
-    public async Task<IEnumerable<TaskItem>> GetByUserIdAsync(int userId, TaskStatus? status = null, TaskPriority? priority = null)
+    public async Task<IEnumerable<TaskItem>> GetByUserIdAsync(int userId, TaskItemStatus? status = null, TaskPriority? priority = null)
     {
         var query = _context.Tasks.Where(t => t.UserId == userId);
         if (status.HasValue) query = query.Where(t => t.Status == status.Value);
@@ -50,10 +50,10 @@ public class TaskRepository : ITaskRepository
         var tasks = await _context.Tasks.Where(t => t.UserId == userId).ToListAsync();
         var now = DateTime.UtcNow;
         var total = tasks.Count;
-        var completed = tasks.Count(t => t.Status == TaskStatus.Completed);
-        var pending = tasks.Count(t => t.Status == TaskStatus.Pending);
-        var inProgress = tasks.Count(t => t.Status == TaskStatus.InProgress);
-        var overdue = tasks.Count(t => t.Status != TaskStatus.Completed && t.DueDate.HasValue && t.DueDate.Value < now);
+        var completed = tasks.Count(t => t.Status == TaskItemStatus.Completed);
+        var pending = tasks.Count(t => t.Status == TaskItemStatus.Pending);
+        var inProgress = tasks.Count(t => t.Status == TaskItemStatus.InProgress);
+        var overdue = tasks.Count(t => t.Status != TaskItemStatus.Completed && t.DueDate.HasValue && t.DueDate.Value < now);
         return (total, completed, pending, inProgress, overdue);
     }
 }

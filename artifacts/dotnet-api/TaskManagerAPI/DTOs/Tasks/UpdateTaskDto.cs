@@ -10,7 +10,7 @@ public class UpdateTaskDto
 
     public string? Description { get; set; }
 
-    public Models.TaskStatus? Status { get; set; }
+    public TaskItemStatus? Status { get; set; }
 
     public TaskPriority? Priority { get; set; }
 

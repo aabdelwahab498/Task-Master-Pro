@@ -13,7 +13,7 @@ public class TaskService : ITaskService
         _taskRepo = taskRepo;
     }
 
-    public async Task<(IEnumerable<TaskResponseDto> tasks, int total)> GetTasksAsync(int userId, Models.TaskStatus? status, TaskPriority? priority)
+    public async Task<(IEnumerable<TaskResponseDto> tasks, int total)> GetTasksAsync(int userId, TaskItemStatus? status, TaskPriority? priority)
     {
         var tasks = (await _taskRepo.GetByUserIdAsync(userId, status, priority)).ToList();
         return (tasks.Select(TaskResponseDto.FromTask), tasks.Count);
@@ -66,7 +66,7 @@ public class TaskService : ITaskService
     {
         var task = await _taskRepo.GetByIdAndUserAsync(id, userId)
             ?? throw new KeyNotFoundException("Task not found.");
-        task.Status = Models.TaskStatus.Completed;
+        task.Status = TaskItemStatus.Completed;
         var updated = await _taskRepo.UpdateAsync(task);
         return TaskResponseDto.FromTask(updated);
     }

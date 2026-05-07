@@ -32,11 +32,11 @@ public class TasksController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetTasks([FromQuery] string? status, [FromQuery] string? priority)
     {
-        TaskStatus? taskStatus = status switch
+        TaskItemStatus? taskStatus = status switch
         {
-            "pending" => TaskStatus.Pending,
-            "in_progress" => TaskStatus.InProgress,
-            "completed" => TaskStatus.Completed,
+            "pending" => TaskItemStatus.Pending,
+            "in_progress" => TaskItemStatus.InProgress,
+            "completed" => TaskItemStatus.Completed,
             _ => null
         };
 

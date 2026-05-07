@@ -21,9 +21,9 @@ public class TaskResponseDto
         Description = task.Description,
         Status = task.Status switch
         {
-            Models.TaskStatus.Pending => "pending",
-            Models.TaskStatus.InProgress => "in_progress",
-            Models.TaskStatus.Completed => "completed",
+            TaskItemStatus.Pending => "pending",
+            TaskItemStatus.InProgress => "in_progress",
+            TaskItemStatus.Completed => "completed",
             _ => "pending"
         },
         Priority = task.Priority switch
