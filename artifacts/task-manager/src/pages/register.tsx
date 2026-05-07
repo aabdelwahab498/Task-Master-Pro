@@ -4,6 +4,7 @@ import { z } from "zod";
 import { useRegister } from "@workspace/api-client-react";
 import { Link, useLocation } from "wouter";
 import { toast } from "sonner";
+import { Languages } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -17,17 +18,18 @@ import {
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { persistSession } from "@/lib/session";
+import { useI18n } from "@/lib/i18n";
 
 const registerSchema = z.object({
-  username: z.string().min(3, "Username must be at least 3 characters").max(50),
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  username: z.string().min(3).max(50),
+  email: z.string().email(),
+  password: z.string().min(6),
 });
-
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
 export default function Register() {
   const [, setLocation] = useLocation();
+  const { t, toggleLang } = useI18n();
   const registerMutation = useRegister();
 
   const form = useForm<RegisterFormValues>({
@@ -41,11 +43,11 @@ export default function Register() {
       {
         onSuccess: (res) => {
           persistSession(res);
-          toast.success("Account created successfully");
+          toast.success(t("registerSuccess"));
           setLocation("/dashboard");
         },
         onError: (err) => {
-          toast.error(err.message || "Failed to create account");
+          toast.error(err.message || t("registerFailed"));
         },
       },
     );
@@ -54,9 +56,22 @@ export default function Register() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted/40 p-4">
       <Card className="w-full max-w-md shadow-xl border-border/50">
-        <CardHeader className="space-y-2 text-center pb-8">
-          <CardTitle className="text-3xl font-bold tracking-tight text-primary">Task Manager</CardTitle>
-          <CardDescription className="text-base">Create your account to get started</CardDescription>
+        <CardHeader className="space-y-2 text-center pb-8 relative">
+          {/* Language toggle */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={toggleLang}
+            className="absolute top-2 end-2 gap-1.5 text-muted-foreground hover:text-foreground text-xs px-2 h-8"
+          >
+            <Languages className="w-3.5 h-3.5" />
+            {t("switchLang")}
+          </Button>
+          <CardTitle className="text-3xl font-bold tracking-tight text-primary">
+            {t("registerTitle")}
+          </CardTitle>
+          <CardDescription className="text-base">{t("registerSubtitle")}</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -66,9 +81,9 @@ export default function Register() {
                 name="username"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Username</FormLabel>
+                    <FormLabel>{t("usernameLabel")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="johndoe" {...field} />
+                      <Input placeholder={t("usernamePlaceholder")} dir="ltr" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -79,9 +94,14 @@ export default function Register() {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
+                    <FormLabel>{t("emailLabel")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="you@example.com" type="email" {...field} />
+                      <Input
+                        placeholder={t("emailPlaceholder")}
+                        type="email"
+                        dir="ltr"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -92,23 +112,28 @@ export default function Register() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Password</FormLabel>
+                    <FormLabel>{t("passwordLabel")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="••••••••" type="password" {...field} />
+                      <Input
+                        placeholder={t("passwordPlaceholder")}
+                        type="password"
+                        dir="ltr"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
               <Button type="submit" className="w-full mt-2" disabled={registerMutation.isPending}>
-                {registerMutation.isPending ? "Creating account..." : "Create account"}
+                {registerMutation.isPending ? t("creatingAccount") : t("createAccount")}
               </Button>
             </form>
           </Form>
           <div className="mt-8 text-center text-sm text-muted-foreground">
-            Already have an account?{" "}
+            {t("haveAccount")}{" "}
             <Link href="/login" className="font-medium text-primary hover:underline transition-all">
-              Sign in
+              {t("signIn")}
             </Link>
           </div>
         </CardContent>

@@ -4,6 +4,7 @@ import { Toaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { setAuthTokenGetter, configureAxiosClient } from "@workspace/api-client-react";
 import { useEffect } from "react";
+import { I18nProvider } from "@/lib/i18n";
 
 import Dashboard from "@/pages/dashboard";
 import Login from "@/pages/login";
@@ -28,10 +29,8 @@ function onUnauthenticated(): void {
   window.location.href = "/login";
 }
 
-// Configure the legacy custom-fetch client (Express backend)
 setAuthTokenGetter(getAccessToken);
 
-// Configure the Axios client (ASP.NET Core backend + token refresh)
 configureAxiosClient({
   getAccessToken,
   getRefreshToken,
@@ -73,20 +72,20 @@ function Router() {
 function App() {
   useEffect(() => {
     const isDark = localStorage.getItem("tm_dark") === "true";
-    if (isDark) {
-      document.documentElement.classList.add("dark");
-    }
+    if (isDark) document.documentElement.classList.add("dark");
   }, []);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Router />
-        </WouterRouter>
-        <Toaster position="top-right" />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <I18nProvider>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+            <Router />
+          </WouterRouter>
+          <Toaster position="top-right" />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </I18nProvider>
   );
 }
 
