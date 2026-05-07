@@ -1,0 +1,15 @@
+## .NET build outputs
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.cache
+
+## NuGet
+*.nupkg
+packages/
+project.lock.json
+
+## Publish output
+publish/

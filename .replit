@@ -35,4 +35,3 @@ externalPort = 3000
 [userenv.shared]
 JWT_ISSUER = "TaskManagerAPI"
 JWT_AUDIENCE = "TaskManagerClient"
-VITE_API_URL = "/dotnet-api"
