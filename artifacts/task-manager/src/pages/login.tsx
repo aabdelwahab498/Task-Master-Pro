@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { persistSession } from "@/lib/session";
+import { Zap } from "lucide-react";
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -24,6 +25,9 @@ const loginSchema = z.object({
 });
 
 type LoginFormValues = z.infer<typeof loginSchema>;
+
+const DEMO_EMAIL = "demo@example.com";
+const DEMO_PASSWORD = "demo1234";
 
 export default function Login() {
   const [, setLocation] = useLocation();
@@ -33,6 +37,11 @@ export default function Login() {
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
   });
+
+  const fillDemo = () => {
+    form.setValue("email", DEMO_EMAIL);
+    form.setValue("password", DEMO_PASSWORD);
+  };
 
   const onSubmit = (data: LoginFormValues) => {
     loginMutation.mutate(
@@ -53,11 +62,36 @@ export default function Login() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted/40 p-4">
       <Card className="w-full max-w-md shadow-xl border-border/50">
-        <CardHeader className="space-y-2 text-center pb-8">
+        <CardHeader className="space-y-2 text-center pb-6">
           <CardTitle className="text-3xl font-bold tracking-tight text-primary">Task Manager</CardTitle>
           <CardDescription className="text-base">Welcome back to your workspace</CardDescription>
         </CardHeader>
         <CardContent>
+          {/* Demo credentials banner */}
+          <div className="mb-6 rounded-lg border border-primary/20 bg-primary/5 p-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-primary mb-1">Demo account</p>
+                <p className="text-xs text-muted-foreground font-mono truncate">
+                  {DEMO_EMAIL}
+                </p>
+                <p className="text-xs text-muted-foreground font-mono">
+                  {DEMO_PASSWORD}
+                </p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="shrink-0 h-8 text-xs border-primary/30 text-primary hover:bg-primary/10"
+                onClick={fillDemo}
+              >
+                <Zap className="w-3 h-3 mr-1" />
+                Fill in
+              </Button>
+            </div>
+          </div>
+
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <FormField
