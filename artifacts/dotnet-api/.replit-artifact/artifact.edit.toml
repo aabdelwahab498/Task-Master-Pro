@@ -1,0 +1,19 @@
+kind = "api"
+previewPath = "/dotnet-api"
+title = "Task Manager .NET API"
+version = "1.0.0"
+id = "dotnet-api"
+
+[[services]]
+localPort = 8090
+name = "Task Manager .NET API"
+paths = ["/dotnet-api"]
+
+[services.development]
+run = "dotnet run --project artifacts/dotnet-api/TaskManagerAPI/TaskManagerAPI.csproj"
+
+[services.env]
+PORT = "8090"
+
+[services.production.health.startup]
+path = "/dotnet-api/api/healthz"

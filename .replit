@@ -1,4 +1,4 @@
-modules = ["nodejs-24"]
+modules = ["nodejs-24", "dotnet-8.0"]
 
 [deployment]
 router = "application"
@@ -9,7 +9,6 @@ args = ["pnpm", "store", "prune"]
 env = { "CI" = "true" }
 
 [workflows]
-runButton = "Project"
 
 [agent]
 stack = "PNPM_WORKSPACE"
@@ -26,3 +25,15 @@ externalPort = 8080
 [[ports]]
 localPort = 8081
 externalPort = 80
+
+[[ports]]
+localPort = 18810
+externalPort = 3000
+
+[userenv]
+
+[userenv.shared]
+JWT_SECRET = "TaskManagerSuperSecretKey2024XyZ!@#$%^&*()"
+JWT_ISSUER = "TaskManagerAPI"
+JWT_AUDIENCE = "TaskManagerClient"
+VITE_API_URL = "/dotnet-api"
