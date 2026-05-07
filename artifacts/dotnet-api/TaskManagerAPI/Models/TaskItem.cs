@@ -22,9 +22,25 @@ public class TaskItem
     public TaskItemStatus Status { get; set; } = TaskItemStatus.Pending;
     public TaskPriority Priority { get; set; } = TaskPriority.Medium;
     public DateTime? DueDate { get; set; }
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
 
+    // ── Owning user ──────────────────────────────────────────────────────────
     public int UserId { get; set; }
     public AppUser User { get; set; } = null!;
+
+    // ── Self-referential: subtask hierarchy ──────────────────────────────────
+    /// <summary>
+    /// Nullable FK to a parent task. When null this task is a top-level task.
+    /// Subtasks cascade-delete when their parent is deleted.
+    /// </summary>
+    public int? ParentTaskId { get; set; }
+    public TaskItem? ParentTask { get; set; }
+    public ICollection<TaskItem> SubTasks { get; set; } = new List<TaskItem>();
+
+    // ── Many-to-many: tags (via explicit join entity) ─────────────────────────
+    public ICollection<TaskTag> TaskTags { get; set; } = new List<TaskTag>();
+
+    // ── One-to-many: comments ────────────────────────────────────────────────
+    public ICollection<TaskComment> Comments { get; set; } = new List<TaskComment>();
 }
