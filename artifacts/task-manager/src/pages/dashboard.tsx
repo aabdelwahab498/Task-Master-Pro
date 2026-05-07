@@ -269,7 +269,7 @@ export default function Dashboard() {
 
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
           <h2 className="text-2xl font-bold">Tasks</h2>
-          <Tabs value={filter} onValueChange={(val) => setFilter(val as any)} className="w-full md:w-auto">
+          <Tabs value={filter} onValueChange={(val) => setFilter(val as TaskStatus | "all")} className="w-full md:w-auto">
             <TabsList className="grid grid-cols-4 w-full md:w-[400px]">
               <TabsTrigger value="all">All</TabsTrigger>
               <TabsTrigger value="pending">Pending</TabsTrigger>
