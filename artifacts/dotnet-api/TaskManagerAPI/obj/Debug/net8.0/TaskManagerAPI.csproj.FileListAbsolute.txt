@@ -111,3 +111,5 @@
 /home/runner/workspace/artifacts/dotnet-api/TaskManagerAPI/obj/Debug/net8.0/TaskManagerAPI.pdb
 /home/runner/workspace/artifacts/dotnet-api/TaskManagerAPI/obj/Debug/net8.0/TaskManagerAPI.genruntimeconfig.cache
 /home/runner/workspace/artifacts/dotnet-api/TaskManagerAPI/obj/Debug/net8.0/ref/TaskManagerAPI.dll
+/home/runner/workspace/artifacts/dotnet-api/TaskManagerAPI/bin/Debug/net8.0/TaskManagerAPI.xml
+/home/runner/workspace/artifacts/dotnet-api/TaskManagerAPI/obj/Debug/net8.0/TaskManagerAPI.xml

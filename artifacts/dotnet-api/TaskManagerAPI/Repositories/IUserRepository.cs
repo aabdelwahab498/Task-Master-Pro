@@ -8,4 +8,5 @@ public interface IUserRepository
     Task<AppUser?> GetByIdAsync(int id);
     Task<bool> EmailExistsAsync(string email);
     Task<AppUser> CreateAsync(AppUser user);
+    Task<AppUser> UpdateAsync(AppUser user);
 }
