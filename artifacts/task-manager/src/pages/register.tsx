@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { persistSession } from "@/lib/session";
 
 const registerSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters").max(50),
@@ -28,14 +29,10 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 export default function Register() {
   const [, setLocation] = useLocation();
   const registerMutation = useRegister();
-  
+
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: {
-      username: "",
-      email: "",
-      password: "",
-    },
+    defaultValues: { username: "", email: "", password: "" },
   });
 
   const onSubmit = (data: RegisterFormValues) => {
@@ -43,18 +40,14 @@ export default function Register() {
       { data },
       {
         onSuccess: (res) => {
-          localStorage.setItem("tm_token", res.token);
-          localStorage.setItem(
-            "tm_user",
-            JSON.stringify({ userId: res.userId, username: res.username, email: res.email })
-          );
+          persistSession(res);
           toast.success("Account created successfully");
           setLocation("/dashboard");
         },
         onError: (err) => {
           toast.error(err.message || "Failed to create account");
         },
-      }
+      },
     );
   };
 

@@ -5,9 +5,14 @@
  * Task Manager API specification
  * OpenAPI spec version: 0.1.0
  */
+
+// ── Health ────────────────────────────────────────────────────────────────────
+
 export interface HealthStatus {
   status: string;
 }
+
+// ── Auth ──────────────────────────────────────────────────────────────────────
 
 export interface RegisterRequest {
   /**
@@ -25,13 +30,27 @@ export interface LoginRequest {
   password: string;
 }
 
+/** Returned by /api/auth/login, /api/auth/register, /api/auth/refresh */
 export interface AuthResponse {
   token: string;
+  refreshToken: string;
   userId: number;
   username: string;
   email: string;
+  role: string;
   expiresAt: string;
+  refreshTokenExpiresAt: string;
 }
+
+export interface RefreshTokenRequest {
+  refreshToken: string;
+}
+
+export interface LogoutRequest {
+  refreshToken: string;
+}
+
+// ── Tasks ─────────────────────────────────────────────────────────────────────
 
 export type TaskStatus = (typeof TaskStatus)[keyof typeof TaskStatus];
 
@@ -59,6 +78,12 @@ export interface TaskItem {
   createdAt: string;
   updatedAt: string;
   userId: number;
+  /** ID of parent task when this is a subtask */
+  parentTaskId?: number | null;
+  /** Number of subtasks belonging to this task */
+  subTaskCount?: number;
+  /** Tags attached to this task */
+  tags?: Tag[];
 }
 
 export interface CreateTaskRequest {
@@ -70,6 +95,10 @@ export interface CreateTaskRequest {
   description?: string | null;
   priority: TaskPriority;
   dueDate?: string | null;
+  /** ID of parent task (creates a subtask relationship) */
+  parentTaskId?: number | null;
+  /** Tag IDs to attach to the task on creation */
+  tagIds?: number[];
 }
 
 export interface UpdateTaskRequest {
@@ -96,7 +125,119 @@ export interface TaskStats {
 export interface TaskListResponse {
   tasks: TaskItem[];
   total: number;
+  /** Current page number (1-based), present on paginated responses */
+  page?: number;
+  /** Number of items per page */
+  pageSize?: number;
+  /** Total number of pages */
+  totalPages?: number;
 }
+
+export type GetTasksParams = {
+  status?: TaskStatus;
+  priority?: TaskPriority;
+  /** Page number (1-based) */
+  page?: number;
+  /** Items per page */
+  pageSize?: number;
+  /** Search term to filter by title */
+  search?: string;
+  /** Filter by tag ID */
+  tagId?: number;
+};
+
+// ── Tags ──────────────────────────────────────────────────────────────────────
+
+export interface Tag {
+  id: number;
+  name: string;
+  color?: string | null;
+  userId: number;
+  createdAt: string;
+}
+
+export interface CreateTagRequest {
+  /**
+   * @minLength 1
+   * @maxLength 50
+   */
+  name: string;
+  /** Hex colour code e.g. #FF5733 */
+  color?: string | null;
+}
+
+export interface UpdateTagRequest {
+  /**
+   * @minLength 1
+   * @maxLength 50
+   */
+  name?: string;
+  color?: string | null;
+}
+
+export interface TagListResponse {
+  tags: Tag[];
+  total: number;
+}
+
+// ── Comments ──────────────────────────────────────────────────────────────────
+
+export interface Comment {
+  id: number;
+  taskId: number;
+  userId: number;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+  /** Username of the comment author */
+  authorUsername?: string;
+}
+
+export interface CreateCommentRequest {
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  content: string;
+}
+
+export interface UpdateCommentRequest {
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  content: string;
+}
+
+export interface CommentListResponse {
+  comments: Comment[];
+  total: number;
+}
+
+// ── User profile ──────────────────────────────────────────────────────────────
+
+export interface UserProfile {
+  id: number;
+  username: string;
+  email: string;
+  role: string;
+  createdAt: string;
+  taskCount: number;
+}
+
+export interface UpdateProfileRequest {
+  /**
+   * @minLength 3
+   * @maxLength 50
+   */
+  username?: string;
+  /** New password (requires currentPassword) */
+  newPassword?: string;
+  /** @minLength 1 */
+  currentPassword?: string;
+}
+
+// ── Errors ────────────────────────────────────────────────────────────────────
 
 export type ErrorResponseErrors = { [key: string]: string[] };
 
@@ -104,8 +245,3 @@ export interface ErrorResponse {
   message: string;
   errors?: ErrorResponseErrors;
 }
-
-export type GetTasksParams = {
-  status?: TaskStatus;
-  priority?: TaskPriority;
-};

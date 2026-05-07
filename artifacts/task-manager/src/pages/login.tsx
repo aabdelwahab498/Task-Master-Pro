@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -17,6 +16,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { persistSession } from "@/lib/session";
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -28,13 +28,10 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 export default function Login() {
   const [, setLocation] = useLocation();
   const loginMutation = useLogin();
-  
+
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-    },
+    defaultValues: { email: "", password: "" },
   });
 
   const onSubmit = (data: LoginFormValues) => {
@@ -42,18 +39,14 @@ export default function Login() {
       { data },
       {
         onSuccess: (res) => {
-          localStorage.setItem("tm_token", res.token);
-          localStorage.setItem(
-            "tm_user",
-            JSON.stringify({ userId: res.userId, username: res.username, email: res.email })
-          );
+          persistSession(res);
           toast.success("Login successful");
           setLocation("/dashboard");
         },
         onError: (err) => {
           toast.error(err.message || "Failed to login");
         },
-      }
+      },
     );
   };
 

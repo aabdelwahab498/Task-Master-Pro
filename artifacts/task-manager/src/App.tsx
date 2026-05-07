@@ -2,7 +2,7 @@ import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { setAuthTokenGetter } from "@workspace/api-client-react";
+import { setAuthTokenGetter, configureAxiosClient } from "@workspace/api-client-react";
 import { useEffect } from "react";
 
 import Dashboard from "@/pages/dashboard";
@@ -11,9 +11,50 @@ import Register from "@/pages/register";
 import NotFound from "@/pages/not-found";
 import { PrivateRoute, PublicRoute } from "@/components/auth-guard";
 
-setAuthTokenGetter(() => localStorage.getItem("tm_token"));
+// ── Auth token helpers ────────────────────────────────────────────────────────
 
-const queryClient = new QueryClient();
+const getAccessToken = () => localStorage.getItem("tm_token");
+const getRefreshToken = () => localStorage.getItem("tm_refresh_token");
+
+function onTokensRefreshed(accessToken: string, refreshToken: string): void {
+  localStorage.setItem("tm_token", accessToken);
+  localStorage.setItem("tm_refresh_token", refreshToken);
+}
+
+function onUnauthenticated(): void {
+  localStorage.removeItem("tm_token");
+  localStorage.removeItem("tm_refresh_token");
+  localStorage.removeItem("tm_user");
+  window.location.href = "/login";
+}
+
+// Configure the legacy custom-fetch client (Express backend)
+setAuthTokenGetter(getAccessToken);
+
+// Configure the Axios client (ASP.NET Core backend + token refresh)
+configureAxiosClient({
+  getAccessToken,
+  getRefreshToken,
+  onTokensRefreshed,
+  onUnauthenticated,
+});
+
+// ── Query client ──────────────────────────────────────────────────────────────
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: (failureCount, error) => {
+        const status = (error as { status?: number })?.status;
+        if (status === 401 || status === 403 || status === 404) return false;
+        return failureCount < 2;
+      },
+      staleTime: 30_000,
+    },
+  },
+});
+
+// ── Router ────────────────────────────────────────────────────────────────────
 
 function Router() {
   return (
@@ -26,6 +67,8 @@ function Router() {
     </Switch>
   );
 }
+
+// ── App ───────────────────────────────────────────────────────────────────────
 
 function App() {
   useEffect(() => {
